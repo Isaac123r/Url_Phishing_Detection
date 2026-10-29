@@ -1,0 +1,19 @@
+# Threat Model
+
+# Defence:
+    A web app in which a user can enter a URL into a field. The FastAPI backend processses the URL as text (webpage doesnt load) using a trained model to classify whether its phishing or legitimate with a confidence score and keeps track of each classification through a history in SQLite that the user can search.
+
+# Who would want to attack the application
+    A Phisher: Running websites for phishing who wants their links to appear genuine.
+
+# What would are they aiming to achieve>
+    Avoid Detector: Get the malicious URL marked as safe, through manipulation and resubmission until it is acceped, or understandign how the apllication and system functions.
+
+    Access or Manipulate Stored Information: Access or modify the history of visited URLs, or gain access to any other data stored in the database.
+
+# What can they actually do to it?
+    - Send one deliberately expensive request and show that other requests are still answered promptly, then send many at once and show the application breaksdown with the excess with freezing.
+
+    -Put SQL into the history search to read tables they shouldn’t see (SQL Injection).
+
+    -probe the system to see where it changes its decision.
