@@ -51,11 +51,12 @@ class Database:
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
-        """A new connection per call, so worker threads never share one."""
+        """Commit on success, rollback on error, always close. (Without `with conn:` nothing is committed and every INSERT is silently lost.)"""
         conn = sqlite3.connect(self.path)
         conn.row_factory = sqlite3.Row
         try:
-            yield conn
+            with conn:
+                yield conn
         finally:
             conn.close()
 
@@ -68,7 +69,7 @@ class Database:
                 (str(session), url, label, confidence, datetime.now(timezone.utc).isoformat()),
             )
 
-    def search(self, session: UUID, q: str, sort: str = "id") -> list[Check]:
+    def search(self, session: UUID, q: str, sort: str = "id", limit: int = 50) -> list[Check]:
         """Return this session's rows whose URL contains the search text.
         Parameterised: the search text is data, whatever characters it holds.
         The sort column is checked against an allow-list, so it cannot be injected.
@@ -78,8 +79,8 @@ class Database:
         with self.connect() as conn:
             rows = conn.execute(
                 f"SELECT {COLUMNS} FROM checks WHERE session_id = ? "
-                f"AND url LIKE ? ESCAPE '\\' ORDER BY {sort} DESC",
-                (str(session), f"%{escape_like(q)}%"),
+                f"AND url LIKE ? ESCAPE '\\' ORDER BY {sort} DESC LIMIT ?",
+                (str(session), f"%{escape_like(q)}%", limit),
             ).fetchall()
         return [Check(**row) for row in rows]
 
