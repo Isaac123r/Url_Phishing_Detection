@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from guard import InflightLimiter, host_ok_linear
+from backend.guard import InflightLimiter, host_ok_linear
 
 
 @pytest.mark.parametrize("host", ["example.com", "sub.example.co", "abcdefg.example.net", "x1.y2.example.org"])
