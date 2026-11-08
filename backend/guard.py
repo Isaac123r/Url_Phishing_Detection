@@ -1,9 +1,19 @@
-"""guard: simple defenses against denial-of-service attacks."""
+"""guard: defences against denial-of-service attacks."""
+import ipaddress
 import re
 import threading
+from urllib.parse import urlsplit
 
-# Regular expression for validating domain name labels
+MAX_URL_LEN = 2048
+
 _LABEL = re.compile(r"[a-z0-9-]{1,63}")
+
+_BACKTRACKING = re.compile(r"^([a-z0-9]+-?)+\.[a-z]{2,}$")
+
+
+class BadUrl(ValueError):
+    """The input is not a URL we are willing to run through the model."""
+
 
 def host_ok_linear(host: str) -> bool:
     """True if host looks like a domain name (a.b.tld). Cost grows linearly with length."""
@@ -13,6 +23,47 @@ def host_ok_linear(host: str) -> bool:
     if len(labels) < 2 or not labels[-1].isalpha() or len(labels[-1]) < 2:
         return False
     return all(_LABEL.fullmatch(label) for label in labels)
+
+
+def host_ok_backtracking(host: str) -> bool:
+    """DEMO ONLY - the vulnerable check the video attacks. Never used when defended."""
+    return _BACKTRACKING.match(host.lower()) is not None
+
+
+def check_url(raw: str) -> str:
+    """Return the URL ready for the model (scheme added if missing), or raise BadUrl.
+    Every step is linear in the input length, and the length is capped first."""
+    url = raw.strip()
+    if not url:
+        raise BadUrl("Enter a URL.")
+    if len(url) > MAX_URL_LEN:
+        raise BadUrl(f"URL is too long (maximum {MAX_URL_LEN} characters).")
+    if any(ch <= " " or ch == "\x7f" for ch in url):
+        raise BadUrl("URL must not contain spaces or control characters.")
+    if "://" not in url:
+        url = "http://" + url
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+        parts.port
+    except ValueError:
+        raise BadUrl("URL is malformed.") from None
+    if parts.scheme not in ("http", "https") or not host:
+        raise BadUrl("Only http and https URLs with a host name are accepted.")
+    try:
+        ipaddress.ip_address(host)
+        return url
+    except ValueError:
+        pass
+    if not host.isascii():
+        try:
+            host = host.encode("idna").decode("ascii")
+        except UnicodeError:
+            raise BadUrl("URL host name is not valid.") from None
+    if not host_ok_linear(host):
+        raise BadUrl("URL host name is not valid.")
+    return url
+
 
 class InflightLimiter:
     """Caps how many model runs can be in progress at once.
