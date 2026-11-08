@@ -1,4 +1,6 @@
-"""guard: defences against denial-of-service attacks."""
+"""
+guard: defences against denial-of-service attacks.
+"""
 import ipaddress
 import re
 import threading
@@ -7,6 +9,8 @@ from urllib.parse import urlsplit
 MAX_URL_LEN = 2048
 
 _LABEL = re.compile(r"[a-z0-9-]{1,63}")
+
+_SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://")
 
 _BACKTRACKING = re.compile(r"^([a-z0-9]+-?)+\.[a-z]{2,}$")
 
@@ -40,10 +44,9 @@ def check_url(raw: str) -> str:
         raise BadUrl(f"URL is too long (maximum {MAX_URL_LEN} characters).")
     if any(ch <= " " or ch == "\x7f" for ch in url):
         raise BadUrl("URL must not contain spaces or control characters.")
-    if "://" not in url:
-        url = "http://" + url
+    to_parse = url if _SCHEME.match(url) else "http://" + url
     try:
-        parts = urlsplit(url)
+        parts = urlsplit(to_parse)
         host = parts.hostname
         parts.port
     except ValueError:

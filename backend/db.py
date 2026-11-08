@@ -1,4 +1,6 @@
-"""db: the SQLite history of checks, and the SQL injection defence."""
+"""
+db: the SQLite history of checks, and the SQL injection defence.
+"""
 import secrets
 import sqlite3
 from collections.abc import Iterator
