@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+backend/model/*.pkl
+
+__pycache__/
+*.pyc
+
+backend/data/*.db

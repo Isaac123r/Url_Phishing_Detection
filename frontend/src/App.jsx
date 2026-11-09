@@ -1,5 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Link,
+  useNavigate
+} from 'react-router-dom';
 import axios from 'axios';
 import {
   AppBar, Toolbar, Typography, Container, Grid, Card, Button, Box,
@@ -21,49 +27,147 @@ import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, 
 const API_BASE_URL = 'http://127.0.0.1:8000';
 
 //About Page
+// About Page
 function AboutPage() {
   return (
     <Container maxWidth="md" sx={{ mt: 6, mb: 6 }}>
       <Card sx={{ p: 4, boxShadow: 3, borderRadius: 2 }}>
-        <Typography variant="h4" component="h1" gutterBottom fontWeight="bold" color="primary">
+        <Typography
+          variant="h4"
+          component="h1"
+          gutterBottom
+          fontWeight="bold"
+          color="primary"
+        >
           About Phishing URL Detection System
         </Typography>
+
         <Typography variant="body1" paragraph color="text.secondary">
-          This system bridges supervised machine learning models with a secure FastAPI backend and a responsive Material-UI React frontend.
+          This system uses machine learning to analyse URL features and
+          predict whether a submitted URL is legitimate or phishing.
+          The application uses a React frontend, FastAPI backend and
+          a trained Random Forest model.
         </Typography>
 
-        <Typography variant="h6" gutterBottom sx={{ mt: 3, fontWeight: 'bold' }}>
-          Machine Learning Classifiers Evaluated:
+        <Typography
+          variant="h6"
+          gutterBottom
+          sx={{ mt: 3, fontWeight: 'bold' }}
+        >
+          Machine Learning Models Evaluated:
         </Typography>
+
         <Box component="ul" sx={{ pl: 2 }}>
-          <li><Typography variant="body1"><strong>Logistic Regression:</strong> Baseline baseline linear model.</Typography></li>
-          <li><Typography variant="body1"><strong>Random Forest:</strong> Ensemble decision-tree model.</Typography></li>
-          <li><Typography variant="body1"><strong>CatBoost Classifier:</strong> High-precision gradient boosting innovation model.</Typography></li>
+          <li>
+            <Typography variant="body1">
+              <strong>Logistic Regression:</strong> Used as a baseline
+              classification model.
+            </Typography>
+          </li>
+
+          <li>
+            <Typography variant="body1">
+              <strong>Random Forest:</strong> Selected model used by the
+              application to classify URLs.
+            </Typography>
+          </li>
         </Box>
 
-        <Typography variant="h6" gutterBottom sx={{ mt: 3, fontWeight: 'bold' }}>
-          System Architecture & Security Hygiene:
+        <Typography
+          variant="h6"
+          gutterBottom
+          sx={{ mt: 3, fontWeight: 'bold' }}
+        >
+          URL Features:
         </Typography>
+
         <Box component="ul" sx={{ pl: 2 }}>
-          <li><Typography variant="body1">Lexical URL Feature Extraction (Length, Subdomains, Entropy, Punycode, Encoded % checks).</Typography></li>
-          <li><Typography variant="body1">Rate Limiting & Defensive Error Handling (HTTP 503 handling).</Typography></li>
-          <li><Typography variant="body1">Cross-Origin Resource Sharing (CORS) enforcement.</Typography></li>
+          <li><Typography>URL and hostname length</Typography></li>
+          <li><Typography>Path length</Typography></li>
+          <li><Typography>Digit, dot and hyphen counts</Typography></li>
+          <li><Typography>Special character count</Typography></li>
+          <li><Typography>HTTPS usage</Typography></li>
+          <li><Typography>IP address usage</Typography></li>
+          <li><Typography>Subdomain count</Typography></li>
+        </Box>
+
+        <Typography
+          variant="h6"
+          gutterBottom
+          sx={{ mt: 3, fontWeight: 'bold' }}
+        >
+          Security:
+        </Typography>
+
+        <Box component="ul" sx={{ pl: 2 }}>
+          <li>
+            <Typography>
+              Parameterised SQL queries help protect inspection history
+              from SQL injection.
+            </Typography>
+          </li>
+
+          <li>
+            <Typography>
+              Concurrent model requests are limited to help protect the
+              service from denial-of-service attacks.
+            </Typography>
+          </li>
+
+          <li>
+            <Typography>
+              Input validation and defensive error handling prevent
+              malformed requests from exposing internal server details.
+            </Typography>
+          </li>
+
+          <li>
+            <Typography>
+              CORS restricts browser access to the approved frontend.
+            </Typography>
+          </li>
         </Box>
       </Card>
     </Container>
   );
 }
+function NotFoundPage() {
+  const navigate = useNavigate();
 
+  return (
+    <Container maxWidth="md" sx={{ mt: 10, textAlign: 'center' }}>
+      <Typography variant="h1" fontWeight="bold">
+        404
+      </Typography>
+
+      <Typography variant="h4" sx={{ mt: 2 }}>
+        Page Not Found
+      </Typography>
+
+      <Typography color="text.secondary" sx={{ mt: 2, mb: 4 }}>
+        The page you are looking for does not exist.
+      </Typography>
+
+      <Button
+        variant="contained"
+        onClick={() => navigate('/')}
+      >
+        Return Home
+      </Button>
+    </Container>
+  );
+}
 // Home Page
 function HomePage({
   urlInput, setUrlInput, handleAnalyze, loading, errorMsg, result,
   sessionHistory, searchQuery, setSearchQuery
 }) {
-  const isPhishing = result && (
-    result.label?.toLowerCase().includes('phish') || result.binary_label === 1
-  );
+  const isPhishing =
+  result?.prediction?.toLowerCase() === 'phishing';
 
-  const confidenceValue = result ? Math.round((result.confidence || result.probability || 0.95) * 100) : 0;
+  const confidenceValue = result
+  ? Math.round(result.confidence * 100)
+  : 0;
   
   const pieData = result ? [
     { name: 'Confidence', value: confidenceValue },
@@ -85,7 +189,12 @@ function HomePage({
     <Container maxWidth="lg" sx={{ mt: 5, mb: 6 }}>
       {/* Header Banner */}
       <Box sx={{ textAlign: 'center', mb: 4 }}>
-        <Typography variant="h3" component="h1" fontWeight="bold" color="primary" gutterBottom>
+        <Typography
+          variant="h3"
+          sx={{
+          fontSize: { xs: '2rem', sm: '3rem' }
+        }} 
+        component="h1" fontWeight="bold" color="primary" gutterBottom>
           Phishing URL Threat Detector
         </Typography>
         <Typography variant="h6" color="text.secondary">
@@ -96,11 +205,20 @@ function HomePage({
       {/* URL Input Form Card */}
       <Card sx={{ p: 4, mb: 4, boxShadow: 3, borderRadius: 2 }}>
         <form onSubmit={handleAnalyze}>
-          <Typography variant="h6" gutterBottom fontWeight="bold">
+          <Typography variant="h6" gutterBottom fontWeight="bold" fontSize={{ xs: '1.25rem', sm: '2rem' }}>
             Inspect Website URL:
           </Typography>
-          <Box sx={{ display: 'flex', gap: 2, mt: 1 }}>
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: { xs: 'column', sm: 'row' },
+                flexDirection: { xs: 'column', sm: 'row' },
+                gap: 2,
+                mt: 1
+              }}
+            >
             <TextField
+              label="Website URL"
               fullWidth
               variant="outlined"
               placeholder="e.g., http://paypal-security-update.com/login"
@@ -114,7 +232,11 @@ function HomePage({
               variant="contained"
               size="large"
               disabled={loading}
-              sx={{ px: 4, minWidth: '150px', fontWeight: 'bold' }}
+              sx={{
+                px: 4,
+                minWidth: { xs: '100%', sm: '150px' },
+                fontWeight: 'bold'
+              }}
             >
               {loading ? <CircularProgress size={24} color="inherit" /> : 'Analyse URL'}
             </Button>
@@ -154,7 +276,7 @@ function HomePage({
                 VERDICT: {isPhishing ? 'PHISHING DETECTED' : 'LEGITIMATE URL'}
               </Typography>
               <Typography variant="subtitle1" color="text.primary">
-                Model Confidence: {confidenceValue}% | Model: {result.model_used || 'CatBoost'}
+                Model Confidence: {confidenceValue}% | Model: {result.model_used || 'Random Forest'}
               </Typography>
             </Box>
           </Box>
@@ -226,6 +348,7 @@ function HomePage({
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, gap: 1 }}>
           <SearchIcon color="action" />
           <TextField
+            label="Search inspection history"
             fullWidth
             size="small"
             variant="outlined"
@@ -305,30 +428,55 @@ function App() {
   };
 
   const handleAnalyze = async (e) => {
-    e.preventDefault();
-    if (!urlInput.trim()) return;
+  e.preventDefault();
 
-    setLoading(true);
-    setErrorMsg(null);
-    setResult(null);
+  if (!urlInput.trim()) return;
 
-    try {
-      const response = await axios.post(`${API_BASE_URL}/predict`, {
-        url: urlInput,
-        session_id: sessionId
-      });
-      setResult(response.data);
-      fetchHistory();
-    } catch (err) {
-      if (err.response && err.response.status === 503) {
-        setErrorMsg('System busy (Rate limit / concurrency limit reached). Please wait a moment.');
-      } else {
-        setErrorMsg(err.response?.data?.detail || 'Failed to inspect URL. Ensure FastAPI server is running.');
-      }
-    } finally {
-      setLoading(false);
+  setLoading(true);
+  setErrorMsg(null);
+  setResult(null);
+
+  try {
+    const response = await axios.post(`${API_BASE_URL}/predict`, {
+      url: urlInput,
+      session_id: sessionId
+    });
+
+    setResult(response.data);
+    fetchHistory();
+
+  } catch (err) {
+
+    if (!err.response) {
+      setErrorMsg('Cannot connect to the server. Please try again.');
+
+    } else if (err.response.status === 400) {
+      setErrorMsg(
+        err.response.data?.message ||
+        'Please enter a valid website URL.'
+      );
+
+    } else if (err.response.status === 422) {
+      setErrorMsg(
+        'Invalid input. Please check the URL and try again.'
+      );
+
+    } else if (err.response.status === 503) {
+      setErrorMsg(
+        'System busy. Please wait a moment and try again.'
+      );
+
+    } else {
+      setErrorMsg(
+        err.response.data?.message ||
+        'Something went wrong while analysing the URL.'
+      );
     }
-  };
+
+  } finally {
+    setLoading(false);
+  }
+};
 
   const fetchHistory = async () => {
     try {
@@ -398,6 +546,8 @@ function App() {
             }
           />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+
         </Routes>
 
         {/* Footer */}

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+
+backend/model/*.pkl
+backend/data/*.db
+
+.env
