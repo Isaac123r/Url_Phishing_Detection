@@ -1,3 +1,6 @@
+"""
+DOS Expensive Attack - Small, expensive request
+"""
 import argparse
 import statistics
 import sys
@@ -12,8 +15,7 @@ FROZEN_AFTER_S = 1.0
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", default=DEFAULT_BASE, help="Base URL of the server")
-    parser.add_argument("--threads", type=int, default=10, help="Number of concurrent threads")
-    parser.add_argument("--duration", type=float, default=10.0, help="Duration of the test in seconds")
+    parser.add_argument("--length", type=int, default=27, help="Number of 'a' characters in the attack URL")
     args = parser.parse_args()
     if not 1 <= args.length <= 40:
         raise SystemExit("--Length must be between 1 and 40")
@@ -44,7 +46,12 @@ def main() -> int:
     thread.join()
 
     res = outcome["res"]
-    print(f"\nAttack request: HTTP {res.status} after {res.seconds:.3fs}s")
+
+    if res.status in (0, 422):
+        raise SystemExit(f"The attack request itself failed (HTTP {res.status}) - the "
+                         "result would be meaningless. Check the server and _http.py.")
+    
+    print(f"\nAttack request: HTTP {res.status} after {res.seconds:.3f}s")
     if pings:
         print(f"User ping while it runs {len(pings)} answered, "
               f"median {statistics.median(pings):.3f}s")

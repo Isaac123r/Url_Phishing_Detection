@@ -1,3 +1,6 @@
+"""
+SQL Attack - SQL injection through the history search.
+"""
 import argparse
 import sys
 import uuid
@@ -5,7 +8,7 @@ import uuid
 from _http import DEFAULT_BASE, call, require_server
 
 VICTIM_URL = "https://victim-login.example.com/account"
-VICTIM_MARKER = "Victim account page"
+VICTIM_MARKER = "victim-login"
 STORED_PAYLOAD = "https://example.com/a'; DROP/**/TABLE/**/checks;--"
 CANARY_PREFIX = "canary-"
 
@@ -22,7 +25,7 @@ ATTACKS = [
 
 def history(base, session, q="", sort="id"):
     return call(base, "GET", "/history", 
-                params={"session": session, "q": q, "sort": sort})
+                params={"session_id": session, "q": q, "sort": sort})
 
 def rows(res):
     return res.body if res.status == 200 and isinstance(res.body, list) else []
