@@ -1,3 +1,5 @@
+import os
+import time
 from pathlib import Path
 from uuid import UUID
 
@@ -14,7 +16,7 @@ from pydantic import BaseModel, Field
 from urllib.parse import urlparse
 
 from backend.model.feature_extraction import extract_url_features
-from backend.guard import InflightLimiter, host_ok_linear
+from backend.guard import InflightLimiter, host_ok_backtracking, host_ok_linear
 from backend.db import Database
 
 
@@ -46,8 +48,12 @@ database = Database(DATABASE_PATH)
 # DoS protection
 # --------------------------------------------------
 
-inference_limiter = InflightLimiter(3)
+inference_limiter = InflightLimiter(int(os.getenv("MAX_INFLIGHT", "3")))
 
+_DEMO_VULNERABLE = {x.strip() for x in os.getenv("DEMO_VULNERABLE", "").split(",")}
+DEMO_VULN_SQL = "sql" in _DEMO_VULNERABLE
+DEMO_VULN_DOS = "dos" in _DEMO_VULNERABLE
+DEMO_DELAY_S = int(os.getenv("DEMO_INFERENCE_DELAY_MS", "0")) / 1000
 
 # --------------------------------------------------
 # FastAPI application
@@ -100,6 +106,11 @@ class ErrorResponse(BaseModel):
     error: str
     message: str
 
+def run_model(feature_frame):
+    """Both model calls, run together in one worker thread."""
+    if DEMO_DELAY_S:
+        time.sleep(DEMO_DELAY_S)
+    return model.predict(feature_frame), model.predict_proba(feature_frame)
 
 # --------------------------------------------------
 # Basic API status
@@ -136,7 +147,8 @@ async def predict_url(request: PredictionRequest):
     hostname = parsed.hostname or ""
 
     # Reject malformed/expensive hostnames.
-    if not host_ok_linear(hostname):
+    host_ok = host_ok_backtracking if DEMO_VULN_DOS else host_ok_linear
+    if not host_ok(hostname):
         raise HTTPException(
             status_code=400,
             detail="Invalid hostname",
@@ -145,7 +157,7 @@ async def predict_url(request: PredictionRequest):
     # DoS protection:
     # refuse excess model inference instead of allowing
     # unlimited expensive requests to queue.
-    if not inference_limiter.try_acquire():
+    if not DEMO_VULN_DOS and not inference_limiter.try_acquire():
         raise HTTPException(
             status_code=503,
             detail="Prediction service is currently busy",
@@ -159,13 +171,8 @@ async def predict_url(request: PredictionRequest):
         feature_frame = pd.DataFrame([features])
 
         # Run model inference outside the async event loop.
-        prediction = await run_in_threadpool(
-            model.predict,
-            feature_frame,
-        )
-
-        probabilities = await run_in_threadpool(
-            model.predict_proba,
+        prediction, probabilities = await run_in_threadpool(
+            run_model,
             feature_frame,
         )
 
@@ -196,7 +203,8 @@ async def predict_url(request: PredictionRequest):
         )
 
     finally:
-        inference_limiter.release()
+        if not DEMO_VULN_DOS:
+            inference_limiter.release()
 
 
 # --------------------------------------------------
@@ -214,8 +222,10 @@ def get_history(
     sort: str = Query(default="id"),
 ):
 
+    search = database.search_vulnerable if DEMO_VULN_SQL else database.search
+
     try:
-        return database.search(
+        return search(
             session=session_id,
             q=q,
             sort=sort,

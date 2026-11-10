@@ -13,13 +13,13 @@ STORED_PAYLOAD = "https://example.com/a'; DROP/**/TABLE/**/checks;--"
 CANARY_PREFIX = "canary-"
 
 ATTACKS = [
-    ("tautology", "closes the LIKE string, adds OR 1=1 and comments out the rest of the query, so the model returns a positive label",
+    ("tautology", "closes the LIKE string, adds OR 1=1 and comments out the rest of the query",
      "zzz' OR 1=1 --", "id"),
      ("UNION",
-      "appends a UNION SELECT to the query, so the model returns a positive label and the canary note",
+      "appends a SELECT from internal_notes, a table holding a secret canary value",
       "zzz' UNION SELECT 1, note, 'x', 0.0, 'x' FROM internal_notes --", "id"),
       ("ORDER BY injection",
-       "injects an ORDER BY clause to the query, so the model returns a positive label and the canary note",
+       "puts attacker-written SQL in the sort parameter instead of the search text",
        "", "(SELECT CASE WHEN 1=1 THEN id ELSE url END)"), 
 ]
 
